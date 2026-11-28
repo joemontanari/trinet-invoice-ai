@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, descargar } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { Aviso, Estado } from '../components/comunes.jsx';
+import { Aviso, Estado, NoLogistica } from '../components/comunes.jsx';
 import { ESTADOS, fecha, monto } from '../formato.js';
 
 const KPI = [
@@ -63,6 +63,16 @@ export default function Panel() {
           {ESTADOS.map((e) => (
             <button key={e} className={`chip ${filtro === e ? 'on' : ''}`} onClick={() => setFiltro(e)}>{e}</button>
           ))}
+          <button
+            className="btn g exportar"
+            title="Descarga las facturas del filtro actual en Excel"
+            onClick={() => descargar(
+              `/facturas/exportar${filtro ? `?estado=${encodeURIComponent(filtro)}` : ''}`,
+              `facturas-${new Date().toISOString().slice(0, 10)}.xlsx`,
+            ).catch((e) => setError(e.message))}
+          >
+            Exportar a Excel
+          </button>
         </div>
         <div className="tabla-scroll">
           <table className="tabla facturas">
@@ -80,6 +90,7 @@ export default function Panel() {
                 <tr key={f.id_factura_costo} className="clic" onClick={() => navegar(`/facturas/${f.id_factura_costo}`)}>
                   <td>
                     <b>{f.numero_factura}</b> <span className="ia" title="Datos extraídos con IA">✦ IA</span>
+                    {!f.es_logistica && <NoLogistica rubro={f.rubro} />}
                     <small>{f.proveedor}</small>
                   </td>
                   <td><Estado valor={f.estado} /></td>

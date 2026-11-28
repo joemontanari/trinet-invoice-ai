@@ -118,7 +118,7 @@ CREATE TABLE detalle_factura_costo (
   id_factura_costo  INT UNSIGNED  NOT NULL,
   descripcion       VARCHAR(200)  NOT NULL,
   cantidad          DECIMAL(10,2) NOT NULL,
-  costo_unitario    DECIMAL(14,2) NOT NULL,
+  costo_unitario    DECIMAL(18,6) NOT NULL,
   CONSTRAINT pk_detalle PRIMARY KEY (id_detalle),
   CONSTRAINT fk_detalle_factura FOREIGN KEY (id_factura_costo)
     REFERENCES facturas_costo (id_factura_costo) ON DELETE CASCADE,
@@ -178,7 +178,7 @@ SELECT f.id_factura_costo,
        e.nombre                               AS estado,
        f.moneda,
        COUNT(d.id_detalle)                    AS lineas,
-       ROUND(COALESCE(SUM(d.cantidad * d.costo_unitario), 0) + f.monto_impuesto, 2) AS total_calculado,
+       COALESCE(SUM(ROUND(d.cantidad * d.costo_unitario, 2)), 0) + f.monto_impuesto AS total_calculado,
        f.total_declarado,
        (SELECT CONCAT(u.nombre, ' ', u.apellido)
           FROM historial_estados h

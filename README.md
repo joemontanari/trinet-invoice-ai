@@ -11,6 +11,7 @@ db/                       base de datos MySQL 8 (11 tablas en 3FN y 2 vistas)
   01_esquema.sql          esquema, restricciones y vistas
   02_documentos.sql       PDF de las facturas de prueba
   03_datos_prueba.sql     datos ficticios (usuarios, clientes, facturas)
+  migraciones/            cambios para una base ya creada (aplicar en orden de fecha)
 docs/facturas-ejemplo/    PDF ficticios para probar la carga con IA
 backend/                  API REST: Node.js 24 + Express 5
   src/config/             entorno, pool MySQL, firebase-admin

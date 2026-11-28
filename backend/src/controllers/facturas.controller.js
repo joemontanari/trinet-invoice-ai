@@ -1,6 +1,7 @@
 import * as facturasService from '../services/facturas.service.js';
 import { generarInvoicePdf } from '../services/invoicePdf.service.js';
 import { AppError } from '../errors.js';
+import { exportarExcel } from '../services/exportacion.service.js';
 
 const id = (req) => Number(req.params.id);
 
@@ -52,4 +53,15 @@ export async function pdfInvoice(req, res) {
   const datos = await facturasService.obtener(id(req));
   if (!datos.invoice) throw new AppError(409, 'La factura aún no tiene invoice');
   enviarPdf(res, await generarInvoicePdf(datos), `${datos.invoice.numero_invoice}.pdf`);
+}
+
+export async function exportar(req, res) {
+  const { contenido } = await exportarExcel({ estado: req.query.estado });
+  const fecha = new Date().toISOString().slice(0, 10);
+  res.set({
+    'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'Content-Disposition': `attachment; filename="facturas-${fecha}.xlsx"`,
+    'Cache-Control': 'private, no-store',
+  });
+  res.send(contenido);
 }

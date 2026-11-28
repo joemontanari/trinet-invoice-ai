@@ -111,6 +111,7 @@ p.mal { color: var(--rojo); font-weight: bold; font-size: 13px; }
 
 .chips { display: flex; gap: 8px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--borde); flex-wrap: wrap; }
 .chips b { margin-right: 10px; }
+.chips .exportar { margin-left: auto; padding: 6px 12px; font-size: 13px; }
 .chip { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--borde); font: 13px Arial, Helvetica, sans-serif; color: #445; background: #fff; cursor: pointer; }
 .chip.on { background: var(--azul2); color: #fff; border-color: var(--azul2); }
 
@@ -135,6 +136,7 @@ p.mal { color: var(--rojo); font-weight: bold; font-size: 13px; }
 .s2 { background: #e8f0fe; color: var(--azul2); }
 .s3 { background: #e8f5e9; color: var(--verde); }
 .s4 { background: #fdecea; color: var(--rojo); }
+.no-log { display: inline-block; font-size: 11px; font-weight: bold; color: var(--ambar); background: #fff4e5; border: 1px solid #f5c48a; border-radius: 10px; padding: 1px 7px; margin-left: 4px; vertical-align: middle; }
 .ia { display: inline-block; font-size: 11px; font-weight: bold; color: var(--verde); background: #e8f5e9; border-radius: 10px; padding: 1px 7px; margin-left: 4px; }
 
 /* Carga de archivo */

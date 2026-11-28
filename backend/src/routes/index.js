@@ -33,6 +33,7 @@ export function rutas({ verificarToken, extraer }) {
   router.put('/perfil', admin.actualizarPerfil);
 
   router.get('/facturas', facturas.listar);
+  router.get('/facturas/exportar', facturas.exportar);
   router.post('/facturas', operador, subirPdf, facturas.cargar(extraer));
   router.get('/facturas/:id', facturas.obtener);
   router.put('/facturas/:id', operador, facturas.actualizar);

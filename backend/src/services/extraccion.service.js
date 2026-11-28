@@ -6,6 +6,8 @@ import { AppError } from '../errors.js';
 // Estructura que la IA debe devolver (salida estructurada validada por el SDK).
 const FacturaExtraida = z.object({
   es_factura: z.boolean(),
+  es_logistica: z.boolean(),
+  rubro: z.string(),
   es_consolidada: z.boolean(),
   proveedor: z.object({
     razon_social: z.string(),
@@ -25,16 +27,19 @@ const FacturaExtraida = z.object({
   total_declarado: z.number(),
 });
 
-const INSTRUCCIONES = `Extraes los datos de facturas de proveedores logísticos (navieras, aerolíneas, transportistas, almacenes y agentes de aduana) emitidas a Trinet Global Logistic.
+const INSTRUCCIONES = `Extraes los datos de facturas de proveedores emitidas a Trinet Global Logistic. El foco del sistema son las facturas de proveedores logísticos (navieras, aerolíneas, transportistas, almacenes y agentes de aduana), pero también se registran facturas de otros rubros.
 Reglas:
-- es_factura: false si el documento no es una factura de proveedor; en ese caso deja los demás campos vacíos o en 0.
+- es_factura: true si el documento es una factura emitida por un proveedor (factura, boleta, invoice, facture u otro equivalente), sea del rubro que sea. false si no es una factura (cotización, presupuesto, estado de cuenta, orden de compra, comprobante de pago u otro documento); en ese caso deja los demás campos vacíos o en 0.
+- es_logistica: true si el proveedor presta servicios logísticos (flete, transporte, almacenaje, aduana o manejo de carga); false si es de otro rubro (por ejemplo restaurante, electricidad, telefonía o insumos de oficina).
+- rubro: rubro del proveedor en pocas palabras y en español (por ejemplo "naviera", "transporte terrestre", "restaurante", "electricidad").
 - es_consolidada: true si la factura agrupa costos de varios embarques o varios clientes finales.
+- El documento puede estar en cualquier idioma: copia nombres y descripciones tal como aparecen, sin traducirlos.
 - proveedor es quien emite la factura, nunca Trinet Global Logistic.
 - fecha_emision en formato AAAA-MM-DD.
-- moneda como código ISO 4217 de 3 letras en mayúsculas (USD, CLP, EUR).
-- Montos como números decimales, sin separadores de miles ni símbolos. En pesos chilenos el punto es separador de miles.
+- moneda como código ISO 4217 de 3 letras en mayúsculas (USD, CLP, CAD, EUR).
+- Montos como números decimales, sin separadores de miles ni símbolos. Interpreta el formato según el país del documento: en pesos chilenos el punto separa miles; en francés la coma es el separador decimal (102,71 = 102.71).
 - detalle: un ítem por línea cobrada, con cantidad y costo unitario; si solo aparece el monto de la línea, usa cantidad 1.
-- monto_impuesto: impuestos de la factura (0 si no hay). total_declarado: el total impreso en el documento.
+- monto_impuesto: suma de los impuestos de la factura (0 si no hay). total_declarado: el total impreso en el documento.
 - referencia_embarque: la referencia de embarque, booking o B/L si aparece; si no, null.
 - No inventes datos: si un dato no aparece, usa una cadena vacía.`;
 

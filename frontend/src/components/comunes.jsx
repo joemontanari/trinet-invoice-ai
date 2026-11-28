@@ -53,3 +53,11 @@ export function Historial({ items }) {
     </div>
   );
 }
+
+export function NoLogistica({ rubro }) {
+  return (
+    <span className="no-log" title="La IA identificó un proveedor que no es logístico; revise si corresponde refacturarlo al cliente">
+      No logística{rubro ? ` · ${rubro}` : ''}
+    </span>
+  );
+}

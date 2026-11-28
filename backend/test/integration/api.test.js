@@ -1,6 +1,7 @@
 // Pruebas de integración contra la base MySQL real (ver README).
 // La base se recrea con los scripts de db/ antes de ejecutar.
 import { readFile } from 'node:fs/promises';
+import ExcelJS from 'exceljs';
 import mysql from 'mysql2/promise';
 import request from 'supertest';
 import { crearApp } from '../../src/app.js';
@@ -21,7 +22,7 @@ const comoSupervisor = { Authorization: 'Bearer token-supervisor' };
 const pdf = Buffer.from('%PDF-1.4\n% factura de prueba\n');
 
 const facturaIA = {
-  es_factura: true, es_consolidada: false,
+  es_factura: true, es_logistica: true, rubro: 'naviera', es_consolidada: false,
   proveedor: { razon_social: 'Pacific Container Line Inc.', identificador_fiscal: 'SG-201733455K', pais: 'Singapur' },
   numero_factura: 'PCL-77812', fecha_emision: '2026-11-18', moneda: 'USD', referencia_embarque: 'EMB-2026-1102',
   detalle: [
@@ -112,6 +113,69 @@ describe('panel y flujo de facturas', () => {
     const res = await request(app).post('/api/v1/facturas').set(comoOperador)
       .field('id_cliente', '1').attach('pdf', pdf, { filename: 'c.pdf', contentType: 'application/pdf' });
     expect(res.status).toBe(422);
+  });
+
+  test('una factura de otro rubro se guarda marcada como no logística', async () => {
+    respuestaIA = {
+      ...facturaIA, es_logistica: false, rubro: 'restaurante', numero_factura: 'B-10233', referencia_embarque: null,
+      proveedor: { razon_social: 'Restaurant Le Vieux Port', identificador_fiscal: 'QC-1203345678', pais: 'Canadá' },
+      moneda: 'CAD', detalle: [{ descripcion: 'Almuerzo de trabajo', cantidad: 1, costo_unitario: 86.5 }],
+      monto_impuesto: 12.94, total_declarado: 99.44,
+    };
+    const res = await request(app).post('/api/v1/facturas').set(comoOperador)
+      .field('id_cliente', '1').attach('pdf', pdf, { filename: 'resto.pdf', contentType: 'application/pdf' });
+    expect(res.status).toBe(201);
+    const detalle = await request(app).get(`/api/v1/facturas/${res.body.id_factura_costo}`).set(comoOperador);
+    expect(detalle.body.factura).toMatchObject({ estado: 'Por validar', es_logistica: false, rubro: 'restaurante' });
+    const panel = await request(app).get('/api/v1/facturas').set(comoOperador);
+    const fila = panel.body.facturas.find((f) => f.numero_factura === 'B-10233');
+    expect(fila).toMatchObject({ rubro: 'restaurante' });
+    expect(Boolean(fila.es_logistica)).toBe(false);
+    const logistica = panel.body.facturas.find((f) => f.numero_factura === 'PCL-77812');
+    expect(Boolean(logistica.es_logistica)).toBe(true);
+  });
+
+  test('guarda costos unitarios con más de 2 decimales y los totales cuadran', async () => {
+    respuestaIA = {
+      ...facturaIA, es_logistica: false, rubro: 'electricidad', numero_factura: 'EL-2026-11', referencia_embarque: null,
+      proveedor: { razon_social: 'Compañía Eléctrica de Prueba', identificador_fiscal: 'QC-998877', pais: 'Canadá' },
+      moneda: 'CAD',
+      detalle: [
+        { descripcion: 'Energía (kWh)', cantidad: 866, costo_unitario: 0.07065 },
+        { descripcion: 'Acceso a la red (días)', cantidad: 61, costo_unitario: 0.46154 },
+      ],
+      monto_impuesto: 13.38, total_declarado: 102.71,
+    };
+    const res = await request(app).post('/api/v1/facturas').set(comoOperador)
+      .field('id_cliente', '1').attach('pdf', pdf, { filename: 'luz.pdf', contentType: 'application/pdf' });
+    expect(res.status).toBe(201);
+    const detalle = await request(app).get(`/api/v1/facturas/${res.body.id_factura_costo}`).set(comoOperador);
+    expect(detalle.body.detalle.map((d) => d.costo_unitario)).toEqual(['0.07065', '0.46154']);
+    expect(detalle.body.verificacion).toEqual({ calculado: '102.71', declarado: '102.71', coincide: true });
+    const panel = await request(app).get('/api/v1/facturas').set(comoOperador);
+    expect(Number(panel.body.facturas.find((f) => f.numero_factura === 'EL-2026-11').total_calculado)).toBe(102.71);
+  });
+
+  test('exporta el registro de facturas a Excel respetando el filtro de estado', async () => {
+    const res = await request(app).get('/api/v1/facturas/exportar').set(comoOperador)
+      .buffer(true).parse((r, cb) => { const partes = []; r.on('data', (d) => partes.push(d)); r.on('end', () => cb(null, Buffer.concat(partes))); });
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('spreadsheetml');
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(res.body);
+    const hoja = libro.getWorksheet('Facturas');
+    expect(hoja.getRow(1).getCell(1).value).toBe('N° factura');
+    const panel = await request(app).get('/api/v1/facturas').set(comoOperador);
+    expect(hoja.rowCount - 1).toBe(panel.body.facturas.length);
+    const numeros = hoja.getColumn(1).values.slice(2);
+    expect(numeros).toContain('B-10233');
+    const filtrado = await request(app).get('/api/v1/facturas/exportar?estado=Facturada').set(comoOperador)
+      .buffer(true).parse((r, cb) => { const partes = []; r.on('data', (d) => partes.push(d)); r.on('end', () => cb(null, Buffer.concat(partes))); });
+    const libro2 = new ExcelJS.Workbook();
+    await libro2.xlsx.load(filtrado.body);
+    const estados = libro2.getWorksheet('Facturas').getColumn(16).values.slice(2);
+    expect(estados.length).toBeGreaterThan(0);
+    expect(new Set(estados)).toEqual(new Set(['Facturada']));
   });
 
   test('no se puede enviar si el detalle no cuadra con el total; al corregirlo sí (CP09, RF07, RF08)', async () => {

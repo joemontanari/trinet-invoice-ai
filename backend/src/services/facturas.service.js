@@ -23,6 +23,8 @@ export async function obtener(idFactura) {
   const f = await facturasRepo.obtenerCabecera(idFactura);
   if (!f) throw new AppError(404, 'La factura no existe');
   const [detalle, historial] = await Promise.all([facturasRepo.obtenerDetalle(idFactura), facturasRepo.obtenerHistorial(idFactura)]);
+  // El costo unitario se guarda con 6 decimales; se quitan los ceros sobrantes (2380.000000 -> 2380).
+  for (const d of detalle) d.costo_unitario = String(Number(d.costo_unitario));
   let invoice = null;
   if (f.id_estado === FACTURADA) {
     const datos = await invoicesRepo.obtenerPorFactura(pool, idFactura);
@@ -32,7 +34,7 @@ export async function obtener(idFactura) {
     factura: {
       id_factura_costo: f.id_factura_costo, numero_factura: f.numero_factura, referencia_embarque: f.referencia_embarque,
       fecha_emision: f.fecha_emision, moneda: f.moneda, monto_impuesto: f.monto_impuesto, total_declarado: f.total_declarado,
-      estado: f.estado, id_cliente: f.id_cliente, cliente: f.cliente, rut_cliente: f.rut_cliente,
+      estado: f.estado, es_logistica: Boolean(f.es_logistica), rubro: f.rubro ?? null, id_cliente: f.id_cliente, cliente: f.cliente, rut_cliente: f.rut_cliente,
       proveedor: { razon_social: f.proveedor_razon_social, identificador_fiscal: f.identificador_fiscal, pais: f.pais },
     },
     detalle,

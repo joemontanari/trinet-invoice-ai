@@ -2,10 +2,18 @@ import { pool } from '../config/db.js';
 
 export const ESTADOS = { POR_VALIDAR: 1, EN_APROBACION: 2, RECHAZADA: 3, FACTURADA: 4 };
 
+// La clasificación que entrega la IA se guarda en json_extraido. Las facturas
+// cargadas antes de existir el campo se consideran logísticas.
+const CLASIFICACION = `COALESCE(JSON_UNQUOTE(JSON_EXTRACT(f.json_extraido, '$.es_logistica')), 'true') <> 'false' AS es_logistica,
+       JSON_UNQUOTE(JSON_EXTRACT(f.json_extraido, '$.rubro')) AS rubro`;
+
 export async function listarPanel({ estado } = {}) {
-  const filtro = estado ? 'WHERE estado = :estado' : '';
+  const filtro = estado ? 'WHERE v.estado = :estado' : '';
   const [filas] = await pool.execute(
-    `SELECT * FROM v_panel_facturas ${filtro} ORDER BY fecha_carga DESC, id_factura_costo DESC`,
+    `SELECT v.*, ${CLASIFICACION}
+       FROM v_panel_facturas v
+       JOIN facturas_costo f ON f.id_factura_costo = v.id_factura_costo
+       ${filtro} ORDER BY v.fecha_carga DESC, v.id_factura_costo DESC`,
     { estado: estado ?? null },
   );
   return filas;
@@ -27,7 +35,8 @@ export async function obtenerCabecera(idFactura) {
     `SELECT f.id_factura_costo, f.numero_factura, f.referencia_embarque, f.fecha_emision, f.moneda,
             f.monto_impuesto, f.total_declarado, f.archivo_pdf, f.id_estado, e.nombre AS estado,
             f.id_cliente, c.razon_social AS cliente, c.rut AS rut_cliente,
-            p.razon_social AS proveedor_razon_social, p.identificador_fiscal, p.pais
+            p.razon_social AS proveedor_razon_social, p.identificador_fiscal, p.pais,
+            ${CLASIFICACION}
        FROM facturas_costo f
        JOIN estados e     ON e.id_estado = f.id_estado
        JOIN clientes c    ON c.id_cliente = f.id_cliente
@@ -129,4 +138,28 @@ export async function cambiarEstado(conexion, { idFactura, idEstado, idUsuario, 
      VALUES (:idFactura, :idEstado, :idUsuario, :comentario)`,
     { idFactura, idEstado, idUsuario, comentario },
   );
+}
+
+// Registro completo para exportar (una fila por factura, con su invoice si existe).
+export async function listarExportacion({ estado } = {}) {
+  const filtro = estado ? 'WHERE e.nombre = :estado' : '';
+  const [filas] = await pool.execute(
+    `SELECT f.numero_factura, p.razon_social AS proveedor, p.identificador_fiscal, p.pais, ${CLASIFICACION},
+            c.razon_social AS cliente, c.rut AS rut_cliente, f.referencia_embarque, f.fecha_emision, f.fecha_carga,
+            f.moneda,
+            ROUND(COALESCE((SELECT SUM(ROUND(d.cantidad * d.costo_unitario, 2)) FROM detalle_factura_costo d
+                             WHERE d.id_factura_costo = f.id_factura_costo), 0), 2) AS neto,
+            f.monto_impuesto, f.total_declarado, e.nombre AS estado,
+            i.numero_invoice, i.fecha_emision AS fecha_invoice, m.porcentaje AS margen
+       FROM facturas_costo f
+       JOIN proveedores p ON p.id_proveedor = f.id_proveedor
+       JOIN clientes    c ON c.id_cliente   = f.id_cliente
+       JOIN estados     e ON e.id_estado    = f.id_estado
+       LEFT JOIN invoices i ON i.id_factura_costo = f.id_factura_costo
+       LEFT JOIN configuracion_margen m ON m.id_margen = i.id_margen
+       ${filtro}
+      ORDER BY f.fecha_carga DESC, f.id_factura_costo DESC`,
+    { estado: estado ?? null },
+  );
+  return filas;
 }

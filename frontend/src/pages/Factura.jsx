@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, descargar } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { Aviso, Estado, Historial, VisorPdf } from '../components/comunes.jsx';
-import { calcularInvoice, fecha, monto, verificarTotales } from '../formato.js';
+import { Aviso, Estado, Historial, NoLogistica, VisorPdf } from '../components/comunes.jsx';
+import { calcularInvoice, costo, fecha, monto, verificarTotales } from '../formato.js';
 
 // Decide qué vista mostrar según el perfil y el estado de la factura.
 export default function Factura() {
@@ -36,6 +36,7 @@ function Titulo({ factura, children }) {
       <div>
         <h1>
           {children} {factura.numero_factura} <Estado valor={factura.estado} />
+          {factura.es_logistica === false && <NoLogistica rubro={factura.rubro} />}
         </h1>
         <div className="sub">
           {factura.proveedor?.razon_social}, cliente {factura.cliente}
@@ -142,7 +143,7 @@ function Validacion({ datos, alGuardar }) {
                   <tr key={i}>
                     <td><input value={d.descripcion} onChange={campoLinea(i, 'descripcion')} /></td>
                     <td><input className="n" type="number" step="0.01" min="0" value={d.cantidad} onChange={campoLinea(i, 'cantidad')} /></td>
-                    <td><input className="n" type="number" step="0.01" min="0" value={d.costo_unitario} onChange={campoLinea(i, 'costo_unitario')} /></td>
+                    <td><input className="n" type="number" step="any" min="0" value={d.costo_unitario} onChange={campoLinea(i, 'costo_unitario')} /></td>
                     <td>
                       <button type="button" className="quitar" aria-label="Quitar línea" disabled={form.detalle.length === 1}
                         onClick={() => setForm({ ...form, detalle: form.detalle.filter((_, j) => j !== i) })}>×</button>
@@ -217,7 +218,7 @@ function Revision({ datos, recargar }) {
                     <tr key={i}>
                       <td>{d.descripcion}</td>
                       <td className="n">{Number(d.cantidad)}</td>
-                      <td className="n">{monto(d.costo_unitario)}</td>
+                      <td className="n">{costo(d.costo_unitario)}</td>
                       <td className="n">{calculo ? monto(calculo.lineas[i].total_linea) : ''}</td>
                     </tr>
                   ))}
@@ -305,7 +306,7 @@ function Detalle({ datos }) {
               <thead><tr><th>Descripción</th><th className="n">Cant.</th><th className="n">Costo unit.</th></tr></thead>
               <tbody>
                 {datos.detalle.map((d, i) => (
-                  <tr key={i}><td>{d.descripcion}</td><td className="n">{Number(d.cantidad)}</td><td className="n">{monto(d.costo_unitario)}</td></tr>
+                  <tr key={i}><td>{d.descripcion}</td><td className="n">{Number(d.cantidad)}</td><td className="n">{costo(d.costo_unitario)}</td></tr>
                 ))}
               </tbody>
             </table>

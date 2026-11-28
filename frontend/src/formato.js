@@ -1,7 +1,22 @@
 // Formatos y cálculos compartidos. Los montos se calculan en centavos enteros,
 // igual que el backend, para evitar errores de punto flotante.
 
-export const aCentavos = (valor) => Math.round(Number(String(valor ?? 0).replace(',', '.')) * 100);
+const aNumero = (valor) => Number(String(valor ?? 0).replace(',', '.'));
+export const aCentavos = (valor) => Math.round(aNumero(valor) * 100);
+
+// Igual que el backend: el costo unitario admite hasta 6 decimales y solo se
+// redondea a centavos el monto de la línea.
+const lineaEnCentavos = (cantidad, costo, factor = 1) =>
+  Math.round((aCentavos(cantidad) * Math.round(aNumero(costo) * 1_000_000) * factor) / 1_000_000);
+
+// Costo unitario: muestra los decimales que traiga la factura (mínimo 2, máximo 6).
+export function costo(valor, moneda) {
+  const numero = Number(valor ?? 0).toLocaleString('es-CL', {
+    minimumFractionDigits: moneda === 'CLP' ? 0 : 2,
+    maximumFractionDigits: 6,
+  });
+  return moneda ? `${moneda} ${numero}` : numero;
+}
 
 export function monto(valor, moneda) {
   const decimales = moneda === 'CLP' ? 0 : 2;
@@ -23,7 +38,7 @@ export function fecha(valor, conHora = false) {
 
 export function verificarTotales(detalle, impuesto, totalDeclarado) {
   const calculado = detalle.reduce(
-    (suma, item) => suma + Math.round(Number(item.cantidad || 0) * aCentavos(item.costo_unitario)),
+    (suma, item) => suma + lineaEnCentavos(item.cantidad || 0, item.costo_unitario),
     aCentavos(impuesto),
   );
   const declarado = aCentavos(totalDeclarado);
@@ -34,16 +49,15 @@ export function verificarTotales(detalle, impuesto, totalDeclarado) {
 export function calcularInvoice(detalle, porcentaje) {
   const factor = 1 + Number(porcentaje) / 100;
   const lineas = detalle.map((item) => {
-    const costo = aCentavos(item.costo_unitario);
     const cantidad = Number(item.cantidad);
     return {
       descripcion: item.descripcion,
       cantidad,
-      precio_unitario: Math.round(costo * factor) / 100,
-      total_linea: Math.round(cantidad * costo * factor) / 100,
+      precio_unitario: lineaEnCentavos(1, item.costo_unitario, factor) / 100,
+      total_linea: lineaEnCentavos(item.cantidad, item.costo_unitario, factor) / 100,
     };
   });
-  const costoTotal = detalle.reduce((s, i) => s + Math.round(Number(i.cantidad) * aCentavos(i.costo_unitario)), 0) / 100;
+  const costoTotal = detalle.reduce((s, i) => s + lineaEnCentavos(i.cantidad, i.costo_unitario), 0) / 100;
   const total = lineas.reduce((s, l) => s + Math.round(l.total_linea * 100), 0) / 100;
   return { lineas, costoTotal, total, margen: Math.round((total - costoTotal) * 100) / 100 };
 }

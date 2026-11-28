@@ -38,3 +38,21 @@ describe('verificarTotales', () => {
     expect(verificarTotales([{ cantidad: 1, costo_unitario: '100.00' }], '19.00', '119.00').coincide).toBe(true);
   });
 });
+
+describe('costo unitario con más de 2 decimales', () => {
+  // Cuenta de electricidad: 866 kWh x 0,07065 $ y 61 días x 0,46154 $, TPS + TVQ 13,38 $, total 102,71 $.
+  const electricidad = [
+    { descripcion: 'Energía (kWh)', cantidad: '866.00', costo_unitario: '0.070650' },
+    { descripcion: 'Acceso a la red (días)', cantidad: '61.00', costo_unitario: '0.461540' },
+  ];
+
+  test('no redondea el costo unitario antes de multiplicar', () => {
+    expect(verificarTotales(electricidad, '13.38', '102.71')).toEqual({ calculado: '102.71', declarado: '102.71', coincide: true });
+  });
+
+  test('la invoice redondea solo el total de cada línea', () => {
+    const invoice = calcularInvoice(electricidad, 0);
+    expect(invoice.lineas.map((l) => l.total_linea)).toEqual(['61.18', '28.15']);
+    expect(invoice.lineas[0].precio_unitario).toBe('0.07');
+  });
+});
