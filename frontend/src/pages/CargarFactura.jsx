@@ -13,6 +13,7 @@ export default function CargarFactura() {
   const [archivo, setArchivo] = useState(null);
   const [error, setError] = useState('');
   const [procesando, setProcesando] = useState(false);
+  const [arrastrando, setArrastrando] = useState(false);
 
   useEffect(() => {
     api('/clientes')
@@ -20,8 +21,7 @@ export default function CargarFactura() {
       .catch((e) => setError(e.message));
   }, []);
 
-  function elegirArchivo(e) {
-    const f = e.target.files[0];
+  function validarArchivo(f) {
     setError('');
     if (!f) return setArchivo(null);
     const esPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
@@ -34,6 +34,20 @@ export default function CargarFactura() {
       return setError('El archivo supera el máximo de 10 MB.');
     }
     setArchivo(f);
+  }
+
+  // Arrastrar y soltar: sin preventDefault el navegador abriría el PDF en la pestaña.
+  function sobreZona(e) {
+    e.preventDefault();
+    if (!procesando) setArrastrando(true);
+  }
+
+  function soltar(e) {
+    e.preventDefault();
+    setArrastrando(false);
+    if (procesando) return;
+    if (e.dataTransfer.files.length > 1) return setError('Arrastra un solo PDF a la vez.');
+    validarArchivo(e.dataTransfer.files[0]);
   }
 
   async function enviar(e) {
@@ -82,10 +96,15 @@ export default function CargarFactura() {
             <input id="referencia" maxLength={30} value={referencia} onChange={(e) => setReferencia(e.target.value)} disabled={procesando} />
           </div>
         </div>
-        <label className={`zona-archivo ${archivo ? 'lista' : ''}`}>
-          <input type="file" accept="application/pdf,.pdf" onChange={elegirArchivo} disabled={procesando} />
+        <label
+          className={`zona-archivo ${archivo ? 'lista' : ''} ${arrastrando ? 'sobre' : ''}`}
+          onDragOver={sobreZona}
+          onDragLeave={() => setArrastrando(false)}
+          onDrop={soltar}
+        >
+          <input type="file" accept="application/pdf,.pdf" onChange={(e) => { validarArchivo(e.target.files[0]); e.target.value = ''; }} disabled={procesando} />
           <span className="icono">⇪</span>
-          <b>{archivo ? archivo.name : 'Selecciona o arrastra el PDF de la factura'}</b>
+          <b>{arrastrando ? 'Suelta el PDF aquí' : archivo ? archivo.name : 'Selecciona o arrastra el PDF de la factura'}</b>
           <span className="tenue">
             {archivo ? `${(archivo.size / 1024).toFixed(0)} KB, listo para procesar` : 'Solo PDF, máximo 10 MB'}
           </span>

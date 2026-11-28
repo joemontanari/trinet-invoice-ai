@@ -146,6 +146,8 @@ p.mal { color: var(--rojo); font-weight: bold; font-size: 13px; }
   text-align: center; cursor: pointer; font-weight: normal; color: #445;
 }
 .zona-archivo.lista { border-color: var(--verde); background: #f3faf3; }
+.zona-archivo.sobre { border-color: var(--azul2); background: #eef2fb; }
+.zona-archivo * { pointer-events: none; }
 .zona-archivo input { display: none; }
 .zona-archivo .icono { font-size: 40px; color: var(--azul2); }
 .procesando { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--azul2); font-weight: bold; }
