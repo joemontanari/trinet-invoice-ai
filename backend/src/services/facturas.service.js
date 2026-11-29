@@ -161,9 +161,10 @@ export function rechazar({ idFactura, idSupervisor, comentario }) {
 }
 
 // Cierra la factura sin generar invoice: el supervisor decide que el costo no
-// se refactura al cliente (por ejemplo, un gasto de otro rubro). Es un estado final.
+// se refactura al cliente (por ejemplo, un gasto de otro rubro). Es un estado final
+// y el comentario es opcional.
 export function cerrarSinInvoice({ idFactura, idSupervisor, comentario }) {
-  const { comentario: texto } = validar(esquemas.rechazo, { comentario });
+  const { comentario: texto } = validar(esquemas.cierre, { comentario });
   return enTransaccion(async (c) => {
     await facturaEnEstado(c, idFactura, [EN_APROBACION], 'La factura no está pendiente de aprobación');
     await facturasRepo.cambiarEstado(c, { idFactura, idEstado: NO_REFACTURABLE, idUsuario: idSupervisor, comentario: texto });

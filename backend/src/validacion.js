@@ -45,6 +45,7 @@ export const esquemas = {
   perfil: z.object({ nombre: texto(60), apellido: texto(60) }),
   margen: z.object({ porcentaje: z.coerce.number().min(0, 'mínimo 0').max(100, 'máximo 100') }),
   rechazo: z.object({ comentario: texto(255) }),
+  cierre: z.object({ comentario: opcional(255) }),
   factura: z.object({
     numero_factura: texto(40),
     referencia_embarque: opcional(30),

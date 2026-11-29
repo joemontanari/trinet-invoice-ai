@@ -217,13 +217,13 @@ describe('panel y flujo de facturas', () => {
     expect((await request(app).post(`/api/v1/facturas/${idFactura}/enviar`).set(comoOperador)).status).toBe(200);
     const ruta = `/api/v1/facturas/${idFactura}/no-refacturar`;
     expect((await request(app).post(ruta).set(comoOperador).send({ comentario: 'x' })).status).toBe(403);
-    expect((await request(app).post(ruta).set(comoSupervisor).send({})).status).toBe(400);
-    const res = await request(app).post(ruta).set(comoSupervisor).send({ comentario: 'Gasto interno, no se cobra al cliente' });
+    // A diferencia del rechazo, no exige comentario.
+    const res = await request(app).post(ruta).set(comoSupervisor).send({});
     expect(res.body).toEqual({ estado: 'No refacturable' });
     const detalle = await request(app).get(`/api/v1/facturas/${idFactura}`).set(comoSupervisor);
     expect(detalle.body.factura.estado).toBe('No refacturable');
     expect(detalle.body.invoice).toBeNull();
-    expect(detalle.body.historial.at(-1)).toMatchObject({ estado: 'No refacturable', comentario: 'Gasto interno, no se cobra al cliente' });
+    expect(detalle.body.historial.at(-1)).toMatchObject({ estado: 'No refacturable', comentario: null });
     // Es un estado final: no se puede aprobar después ni descargar una invoice.
     expect((await request(app).post(`/api/v1/facturas/${idFactura}/aprobar`).set(comoSupervisor)).status).toBe(409);
     expect((await request(app).get(`/api/v1/facturas/${idFactura}/invoice/pdf`).set(comoSupervisor)).status).toBe(409);

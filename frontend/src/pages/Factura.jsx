@@ -187,14 +187,13 @@ function Revision({ datos, recargar }) {
   const calculo = margen ? calcularInvoice(datos.detalle, margen.porcentaje) : null;
 
   async function accion(tipo) {
-    const conComentario = tipo !== 'aprobar';
-    if (conComentario && !comentario.trim()) return setError('El comentario es obligatorio para rechazar o cerrar sin invoice.');
+    if (tipo === 'rechazar' && !comentario.trim()) return setError('El comentario es obligatorio al rechazar.');
     setOcupado(true);
     setError('');
     try {
       await api(`/facturas/${f.id_factura_costo}/${tipo}`, {
         method: 'POST',
-        body: conComentario ? { comentario: comentario.trim() } : {},
+        body: tipo === 'aprobar' ? {} : { comentario: comentario.trim() },
       });
       recargar();
     } catch (e) {
@@ -241,7 +240,7 @@ function Revision({ datos, recargar }) {
               <div className="t"><span>Total invoice</span><span>{monto(calculo.total, f.moneda)}</span></div>
             </div>
           )}
-          <label htmlFor="comentario">Comentario (obligatorio si rechaza o cierra sin invoice)</label>
+          <label htmlFor="comentario">Comentario (obligatorio si rechaza)</label>
           <textarea id="comentario" rows="3" maxLength={255} value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Ej.: el n° de factura no coincide con el PDF" />
           <div className="acciones">
             <button className="btn r" disabled={ocupado} onClick={() => accion('rechazar')}>Rechazar</button>
@@ -265,7 +264,7 @@ function Detalle({ datos }) {
       <Titulo factura={f}>Factura</Titulo>
       <Aviso>{error}</Aviso>
       {f.estado === 'No refacturable' && (
-        <Aviso tipo="info">Esta factura se cerró sin invoice: el supervisor indicó que no se refactura al cliente. El motivo está en el historial.</Aviso>
+        <Aviso tipo="info">Esta factura se cerró sin invoice: el supervisor indicó que no se refactura al cliente.</Aviso>
       )}
       {inv && (
         <div className="caja">
