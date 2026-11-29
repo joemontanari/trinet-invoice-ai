@@ -86,6 +86,7 @@
   .tenue { @apply text-[13px] text-texto-tenue; }
   .cargando-pantalla { @apply grid h-full place-items-center text-texto-tenue; }
   .nowrap { @apply whitespace-nowrap; }
+  .solo-m { @apply hidden; }
   label.check { @apply flex items-center gap-2 text-sm font-normal; }
   label.check input { @apply min-h-0 w-auto; }
   input.n { @apply text-right tabular-nums; }
@@ -156,7 +157,9 @@
   .enlaces a.activo { @apply bg-marca-2 font-semibold text-white; }
   .quien { @apply mt-auto border-t border-white/[.12] px-3 pb-1 pt-3.5 text-[13px] font-semibold text-white; }
   .quien span { @apply mt-[3px] block break-all font-normal text-slate-400; }
-  .contenido { @apply mx-auto min-w-0 max-w-[1480px] flex-1 px-[34px] pb-10 pt-7; }
+  /* w-full: en teléfono el contenedor es una columna y, sin ancho explícito, el contenido
+     tomaría el ancho de su elemento más ancho en vez del de la pantalla. */
+  .contenido { @apply mx-auto w-full min-w-0 max-w-[1480px] flex-1 px-[34px] pb-10 pt-7; }
   .encabezado { @apply mb-[22px] flex flex-wrap items-start justify-between gap-3; }
   .sub { @apply text-sm text-texto-tenue; }
 
@@ -343,10 +346,26 @@
   .quien { margin-top: 10px; }
   .contenido { padding: 18px 16px 28px; }
   h1 { font-size: 21px; }
-  .kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .kpi b { font-size: 24px; }
+  /* Indicadores compactos: una línea por estado (nombre a la izquierda, cifra a la derecha). */
+  .kpis { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+  .kpis .kpi { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; }
+  .kpis .kpi span { font-size: 11px; }
+  .kpis .kpi b { margin: 0; font-size: 20px; }
+  .kpis .kpi small { display: none; }
+  .kpis .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .decision { gap: 8px 14px; padding: 14px 10px; }
+  .ronda { width: 86px; }
+  .barra-tabla .conteo { margin-left: 0; }
+  .tabla th, .tabla td { padding-left: 8px; padding-right: 8px; }
+  .datos { grid-template-columns: 1fr; gap: 2px 0; }
+  .datos dd { margin-bottom: 8px; }
+  .encabezado .btn { width: 100%; }
   .f2 { grid-template-columns: 1fr; }
   .ocultar-m { display: none; }
+  .solo-m { display: block; margin-top: 6px; }
+  .caja { padding: 14px; }
+  .tabla { font-size: 13px; }
+  .tabla th { letter-spacing: .02em; white-space: normal; }
   .tabla.facturas td, .tabla.facturas th { padding: 10px 12px; }
   .pdf { height: 420px; }
   .tarjeta-login { padding: 26px 20px; }

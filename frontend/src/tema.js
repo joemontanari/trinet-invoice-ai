@@ -1,12 +1,12 @@
 // Apariencia de la interfaz. Se guarda en este navegador y se aplica con el atributo
 // data-tema del documento; "sistema" lo quita para que decida el equipo de la persona.
 export const TEMAS = [
-  { valor: 'oscuro', nombre: 'Oscuro', detalle: 'Fondo oscuro siempre' },
   { valor: 'claro', nombre: 'Claro', detalle: 'Fondo claro siempre' },
+  { valor: 'oscuro', nombre: 'Oscuro', detalle: 'Fondo oscuro siempre' },
   { valor: 'sistema', nombre: 'Del sistema', detalle: 'Según tu equipo' },
 ];
 const CLAVE = 'tia-tema';
-const POR_DEFECTO = 'oscuro';
+const POR_DEFECTO = 'claro';
 
 export function leerTema() {
   try {

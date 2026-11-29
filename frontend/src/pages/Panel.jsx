@@ -84,7 +84,7 @@ export default function Panel() {
             <thead>
               <tr>
                 <th>Factura / proveedor</th>
-                <th>Estado</th>
+                <th className="ocultar-m">Estado</th>
                 <th className="ocultar-m">Cliente</th>
                 <th className="ocultar-m">Información</th>
                 <th className="n">Monto</th>
@@ -97,8 +97,9 @@ export default function Panel() {
                     <b>{f.numero_factura}</b> <span className="ia" title="Datos extraídos con IA">✦ IA</span>
                     {!f.es_logistica && <NoLogistica rubro={f.rubro} />}
                     <small>{f.proveedor}</small>
+                    <span className="solo-m"><Estado valor={f.estado} /></span>
                   </td>
-                  <td><Estado valor={f.estado} /></td>
+                  <td className="ocultar-m"><Estado valor={f.estado} /></td>
                   <td className="ocultar-m">{f.cliente}</td>
                   <td className="ocultar-m">
                     {f.lineas} {Number(f.lineas) === 1 ? 'línea' : 'líneas'}

@@ -34,7 +34,7 @@ export default function Margen() {
       <div className="encabezado">
         <div>
           <h1>Configuración de margen</h1>
-          <div className="sub">Margen fijo que se aplica al aprobar una factura</div>
+          <div className="sub">Margen vigente: se propone al aprobar y el supervisor puede ajustarlo en cada factura</div>
         </div>
       </div>
       <div className="dos-columnas">
