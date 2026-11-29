@@ -9,18 +9,18 @@ export async function siguienteNumero(conexion, anio) {
   return `INV-${anio}-${String(Number(filas[0].ultimo) + 1).padStart(6, '0')}`;
 }
 
-export async function crear(conexion, { idFactura, idMargen, idUsuario, numeroInvoice }) {
+export async function crear(conexion, { idFactura, idMargen, idUsuario, margenAplicado, numeroInvoice }) {
   const [resultado] = await conexion.execute(
-    `INSERT INTO invoices (id_factura_costo, id_margen, id_usuario_aprueba, numero_invoice, archivo_pdf)
-     VALUES (:idFactura, :idMargen, :idUsuario, :numeroInvoice, :archivoPdf)`,
-    { idFactura, idMargen, idUsuario, numeroInvoice, archivoPdf: `invoices/${numeroInvoice}.pdf` },
+    `INSERT INTO invoices (id_factura_costo, id_margen, id_usuario_aprueba, margen_aplicado, numero_invoice, archivo_pdf)
+     VALUES (:idFactura, :idMargen, :idUsuario, :margenAplicado, :numeroInvoice, :archivoPdf)`,
+    { idFactura, idMargen, idUsuario, margenAplicado, numeroInvoice, archivoPdf: `invoices/${numeroInvoice}.pdf` },
   );
   return resultado.insertId;
 }
 
 export async function obtenerPorFactura(conexion, idFactura) {
   const [filas] = await conexion.execute(
-    `SELECT i.numero_invoice, i.fecha_emision, m.porcentaje AS margen,
+    `SELECT i.numero_invoice, i.fecha_emision, i.margen_aplicado AS margen, m.porcentaje AS margen_vigente,
             CONCAT(u.nombre, ' ', u.apellido) AS aprobado_por
        FROM invoices i
        JOIN configuracion_margen m ON m.id_margen = i.id_margen

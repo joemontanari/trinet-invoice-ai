@@ -1,6 +1,6 @@
 # Trinet Invoice AI
 
-Sistema web que lee con IA (API de Claude) las facturas de proveedores en PDF, las somete a validación del operador y aprobación del supervisor, y genera la invoice al cliente con un margen fijo. Proyecto de título, Ingeniería en Informática (iPlacex, 2026).
+Sistema web que lee con IA (API de Claude) las facturas de proveedores en PDF, las somete a validación del operador y aprobación del supervisor, y genera la invoice al cliente con un margen (el vigente, que el supervisor puede ajustar por factura). Proyecto de título, Ingeniería en Informática (iPlacex, 2026).
 
 > Proyecto académico. No es un sistema en operación de Trinet Global Logistic; todos los datos (clientes, proveedores, facturas, usuarios) son ficticios.
 
@@ -21,7 +21,7 @@ backend/                  API REST: Node.js 24 + Express 5
   src/services/           reglas de negocio, extracción con Claude, PDF
   src/repositories/       SQL parametrizado
   test/                   pruebas unitarias e integración (Jest + Supertest)
-frontend/                 React 19 + Vite 8 + CSS propio (responsive)
+frontend/                 React 19 + Vite 8 + Tailwind CSS (responsive, tema claro y oscuro)
 ```
 
 ## Perfiles
@@ -29,7 +29,7 @@ frontend/                 React 19 + Vite 8 + CSS propio (responsive)
 | Perfil | Funciones |
 |---|---|
 | Operador | Carga facturas PDF, valida y corrige los datos extraídos, gestiona clientes |
-| Supervisor | Aprueba, rechaza o cierra sin invoice las facturas; configura el margen y gestiona usuarios |
+| Supervisor | Todo lo del operador, y además aprueba, rechaza o marca como No facturable (se puede reabrir), ajusta el margen, configura el margen vigente y gestiona usuarios |
 
 ## Desarrollo local
 

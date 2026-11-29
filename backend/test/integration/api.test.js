@@ -211,24 +211,79 @@ describe('panel y flujo de facturas', () => {
     expect(res.body).toEqual({ estado: 'Rechazada' });
   });
 
-  test('el supervisor cierra una factura sin invoice y queda No refacturable', async () => {
+  test('el supervisor también puede corregir una factura y aprobarla directamente, sin enviarla', async () => {
+    const panel = await request(app).get('/api/v1/facturas').set(comoSupervisor);
+    const idFactura = panel.body.facturas.find((f) => f.numero_factura === 'EL-2026-11').id_factura_costo;
+    const actual = (await request(app).get(`/api/v1/facturas/${idFactura}`).set(comoSupervisor)).body;
+    const datos = {
+      numero_factura: actual.factura.numero_factura, referencia_embarque: 'EMB-SUP-1',
+      fecha_emision: String(actual.factura.fecha_emision).slice(0, 10), moneda: actual.factura.moneda,
+      monto_impuesto: actual.factura.monto_impuesto, total_declarado: actual.factura.total_declarado,
+      proveedor: actual.factura.proveedor, detalle: actual.detalle,
+    };
+    const guardado = await request(app).put(`/api/v1/facturas/${idFactura}`).set(comoSupervisor).send(datos);
+    expect(guardado.status).toBe(200);
+    expect(guardado.body.factura.referencia_embarque).toBe('EMB-SUP-1');
+    // Enviar a aprobación es del operador; el supervisor decide directamente.
+    expect((await request(app).post(`/api/v1/facturas/${idFactura}/enviar`).set(comoSupervisor)).status).toBe(403);
+    // Puede rechazarla sin que pase por aprobación, y luego corregirla él mismo.
+    const rechazo = await request(app).post(`/api/v1/facturas/${idFactura}/rechazar`).set(comoSupervisor).send({ comentario: 'Falta la referencia' });
+    expect(rechazo.body).toEqual({ estado: 'Rechazada' });
+    // No se puede aprobar si el detalle no cuadra con el total.
+    await request(app).put(`/api/v1/facturas/${idFactura}`).set(comoSupervisor).send({ ...datos, total_declarado: 999 });
+    expect((await request(app).post(`/api/v1/facturas/${idFactura}/aprobar`).set(comoSupervisor)).status).toBe(409);
+    await request(app).put(`/api/v1/facturas/${idFactura}`).set(comoSupervisor).send(datos);
+    const aprobacion = await request(app).post(`/api/v1/facturas/${idFactura}/aprobar`).set(comoSupervisor);
+    expect(aprobacion.status).toBe(201);
+    const despues = await request(app).get(`/api/v1/facturas/${idFactura}`).set(comoSupervisor);
+    expect(despues.body.factura.estado).toBe('Facturada');
+    expect(despues.body.invoice.numero_invoice).toBe(aprobacion.body.numeroInvoice);
+  });
+
+  test('el supervisor puede hacer lo mismo que el operador: cargar facturas y mantener clientes', async () => {
+    respuestaIA = { ...facturaIA, numero_factura: 'PCL-SUP-1', referencia_embarque: 'EMB-SUP-2' };
+    const carga = await request(app).post('/api/v1/facturas').set(comoSupervisor)
+      .field('id_cliente', '1').attach('pdf', pdf, { filename: 'sup.pdf', contentType: 'application/pdf' });
+    expect(carga.status).toBe(201);
+    const cargada = await request(app).get(`/api/v1/facturas/${carga.body.id_factura_costo}`).set(comoSupervisor);
+    expect(cargada.body.factura.estado).toBe('Por validar');
+    const cliente = await request(app).post('/api/v1/clientes').set(comoSupervisor)
+      .send({ razon_social: 'Exportadora Norte SpA', rut: '76.086.428-5', email: 'pagos@norte.test' });
+    expect(cliente.status).toBe(201);
+  });
+
+  test('el supervisor marca una factura como No facturable y después puede reabrirla', async () => {
     const panel = await request(app).get('/api/v1/facturas').set(comoOperador);
     const idFactura = panel.body.facturas.find((f) => f.numero_factura === 'B-10233').id_factura_costo;
     expect((await request(app).post(`/api/v1/facturas/${idFactura}/enviar`).set(comoOperador)).status).toBe(200);
-    const ruta = `/api/v1/facturas/${idFactura}/no-refacturar`;
+    const ruta = `/api/v1/facturas/${idFactura}/no-facturar`;
     expect((await request(app).post(ruta).set(comoOperador).send({ comentario: 'x' })).status).toBe(403);
     // A diferencia del rechazo, no exige comentario.
     const res = await request(app).post(ruta).set(comoSupervisor).send({});
-    expect(res.body).toEqual({ estado: 'No refacturable' });
+    expect(res.body).toEqual({ estado: 'No facturable' });
     const detalle = await request(app).get(`/api/v1/facturas/${idFactura}`).set(comoSupervisor);
-    expect(detalle.body.factura.estado).toBe('No refacturable');
+    expect(detalle.body.factura.estado).toBe('No facturable');
     expect(detalle.body.invoice).toBeNull();
-    expect(detalle.body.historial.at(-1)).toMatchObject({ estado: 'No refacturable', comentario: null });
-    // Es un estado final: no se puede aprobar después ni descargar una invoice.
+    expect(detalle.body.historial.at(-1)).toMatchObject({ estado: 'No facturable', comentario: null });
+    // Mientras está No facturable no se aprueba ni tiene invoice.
     expect((await request(app).post(`/api/v1/facturas/${idFactura}/aprobar`).set(comoSupervisor)).status).toBe(409);
     expect((await request(app).get(`/api/v1/facturas/${idFactura}/invoice/pdf`).set(comoSupervisor)).status).toBe(409);
     const indicadores = (await request(app).get('/api/v1/facturas').set(comoOperador)).body.indicadores;
-    expect(indicadores).toContainEqual({ estado: 'No refacturable', cantidad: 1 });
+    expect(indicadores).toContainEqual({ estado: 'No facturable', cantidad: 1 });
+    // El supervisor puede reabrirla para facturarla después.
+    expect((await request(app).post(`/api/v1/facturas/${idFactura}/reabrir`).set(comoOperador)).status).toBe(403);
+    const reabierta = await request(app).post(`/api/v1/facturas/${idFactura}/reabrir`).set(comoSupervisor);
+    expect(reabierta.body).toEqual({ estado: 'En aprobación' });
+    expect((await request(app).post(`/api/v1/facturas/${idFactura}/reabrir`).set(comoSupervisor)).status).toBe(409);
+    // Al aprobar puede ajustar el margen propuesto; la invoice guarda el que se aplicó.
+    expect((await request(app).post(`/api/v1/facturas/${idFactura}/aprobar`).set(comoSupervisor).send({ margen: 150 })).status).toBe(400);
+    const aprobada = await request(app).post(`/api/v1/facturas/${idFactura}/aprobar`).set(comoSupervisor).send({ margen: 20 });
+    expect(aprobada.status).toBe(201);
+    expect(aprobada.body).toMatchObject({ margen: '20.00', total: '103.80' });
+    const facturada = await request(app).get(`/api/v1/facturas/${idFactura}`).set(comoSupervisor);
+    expect(Number(facturada.body.invoice.margen)).toBe(20);
+    expect(facturada.body.invoice.total).toBe('103.80');
+    expect(facturada.body.historial.at(-1).comentario).toContain('Margen ajustado a 20 %');
   });
 });
 

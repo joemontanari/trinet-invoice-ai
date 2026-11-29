@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { modoDesarrollo } from '../auth/firebase.js';
 import { Aviso } from '../components/comunes.jsx';
+import { TEMAS, guardarTema, leerTema } from '../tema.js';
 
 export default function Perfil() {
   const { setUsuario, cambiarPassword } = useAuth();
@@ -10,6 +11,12 @@ export default function Perfil() {
   const [msgPerfil, setMsgPerfil] = useState({ tipo: '', texto: '' });
   const [pass, setPass] = useState({ actual: '', nueva: '', repetir: '' });
   const [msgPass, setMsgPass] = useState({ tipo: '', texto: '' });
+  const [tema, setTema] = useState(leerTema);
+
+  function elegirTema(valor) {
+    guardarTema(valor);
+    setTema(valor);
+  }
 
   useEffect(() => {
     api('/perfil').then(setPerfil).catch((e) => setMsgPerfil({ tipo: 'error', texto: e.message }));
@@ -81,6 +88,18 @@ export default function Perfil() {
             </>
           )}
         </form>
+      </div>
+      <div className="caja">
+        <h3>Apariencia</h3>
+        <div className="temas" role="radiogroup" aria-label="Apariencia de la interfaz">
+          {TEMAS.map((t) => (
+            <button key={t.valor} type="button" role="radio" aria-checked={tema === t.valor} className={`tema ${tema === t.valor ? 'on' : ''}`} onClick={() => elegirTema(t.valor)}>
+              <b>{t.nombre}</b>
+              <small>{t.detalle}</small>
+            </button>
+          ))}
+        </div>
+        <p className="tenue" style={{ margin: '12px 0 0' }}>Se guarda en este navegador.</p>
       </div>
     </>
   );

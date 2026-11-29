@@ -11,7 +11,7 @@ INSERT INTO estados (id_estado, nombre, descripcion) VALUES
   (2, 'En aprobación', 'Validada por el operador, pendiente del supervisor'),
   (3, 'Rechazada',     'Rechazada por el supervisor; vuelve al operador'),
   (4, 'Facturada',     'Aprobada; la invoice al cliente fue generada'),
-  (5, 'No refacturable', 'Cerrada por el supervisor sin invoice; no se refactura al cliente');
+  (5, 'No facturable', 'Sin invoice por decisión del supervisor; se puede reabrir para facturarla');
 
 INSERT INTO usuarios (id_usuario, id_rol, nombre, apellido, email, uid_identidad) VALUES
   (1, 1, 'Camila',  'Rojas',   'crojas@trinet.test',   'uid-dev-crojas'),
@@ -81,6 +81,6 @@ INSERT INTO historial_estados (id_factura_costo, id_estado, id_usuario, comentar
   (6, 2, 2, NULL, '2026-11-03 09:48:00'),
   (6, 4, 3, NULL, '2026-11-03 12:30:00');
 
-INSERT INTO invoices (id_factura_costo, id_margen, id_usuario_aprueba, numero_invoice, fecha_emision, archivo_pdf) VALUES
-  (3, 2, 3, 'INV-2026-000182', '2026-11-03 10:00:00', 'invoices/2026/INV-2026-000182.pdf'),
-  (6, 2, 3, 'INV-2026-000183', '2026-11-03 12:30:00', 'invoices/2026/INV-2026-000183.pdf');
+INSERT INTO invoices (id_factura_costo, id_margen, id_usuario_aprueba, margen_aplicado, numero_invoice, fecha_emision, archivo_pdf) VALUES
+  (3, 2, 3, 15.00, 'INV-2026-000182', '2026-11-03 10:00:00', 'invoices/2026/INV-2026-000182.pdf'),
+  (6, 2, 3, 15.00, 'INV-2026-000183', '2026-11-03 12:30:00', 'invoices/2026/INV-2026-000183.pdf');

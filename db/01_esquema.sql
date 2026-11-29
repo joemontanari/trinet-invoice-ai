@@ -157,6 +157,7 @@ CREATE TABLE invoices (
   id_factura_costo    INT UNSIGNED NOT NULL,
   id_margen           INT UNSIGNED NOT NULL,
   id_usuario_aprueba  INT UNSIGNED NOT NULL,
+  margen_aplicado     DECIMAL(5,2) NOT NULL,
   numero_invoice      VARCHAR(20)  NOT NULL,
   fecha_emision       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   archivo_pdf         VARCHAR(255) NULL,
@@ -165,7 +166,8 @@ CREATE TABLE invoices (
   CONSTRAINT uq_invoices_numero UNIQUE (numero_invoice),
   CONSTRAINT fk_invoices_factura FOREIGN KEY (id_factura_costo) REFERENCES facturas_costo (id_factura_costo),
   CONSTRAINT fk_invoices_margen FOREIGN KEY (id_margen) REFERENCES configuracion_margen (id_margen),
-  CONSTRAINT fk_invoices_usuario FOREIGN KEY (id_usuario_aprueba) REFERENCES usuarios (id_usuario)
+  CONSTRAINT fk_invoices_usuario FOREIGN KEY (id_usuario_aprueba) REFERENCES usuarios (id_usuario),
+  CONSTRAINT ck_invoices_margen CHECK (margen_aplicado >= 0 AND margen_aplicado <= 100)
 ) ENGINE = InnoDB;
 
 -- Vistas: los totales se calculan, no se almacenan (3FN) -------------------
@@ -198,14 +200,13 @@ CREATE VIEW v_invoices_detalle AS
 SELECT i.numero_invoice,
        c.razon_social                                        AS cliente,
        f.moneda,
-       m.porcentaje                                          AS margen,
+       i.margen_aplicado                                     AS margen,
        d.descripcion,
        d.cantidad,
        d.costo_unitario,
-       ROUND(d.costo_unitario * (1 + m.porcentaje / 100), 2) AS precio_unitario,
-       ROUND(d.cantidad * d.costo_unitario * (1 + m.porcentaje / 100), 2) AS total_linea
+       ROUND(d.costo_unitario * (1 + i.margen_aplicado / 100), 2) AS precio_unitario,
+       ROUND(d.cantidad * d.costo_unitario * (1 + i.margen_aplicado / 100), 2) AS total_linea
   FROM invoices i
   JOIN facturas_costo f        ON f.id_factura_costo = i.id_factura_costo
   JOIN clientes c              ON c.id_cliente       = f.id_cliente
-  JOIN configuracion_margen m  ON m.id_margen        = i.id_margen
   JOIN detalle_factura_costo d ON d.id_factura_costo = f.id_factura_costo;

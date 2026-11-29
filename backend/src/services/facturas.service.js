@@ -9,7 +9,9 @@ import * as margenRepo from '../repositories/margen.repository.js';
 import { esquemas, validar } from '../validacion.js';
 import { calcularInvoice, verificarTotales } from './calculo.service.js';
 
-const { POR_VALIDAR, EN_APROBACION, RECHAZADA, FACTURADA, NO_REFACTURABLE } = facturasRepo.ESTADOS;
+const { POR_VALIDAR, EN_APROBACION, RECHAZADA, FACTURADA, NO_FACTURABLE } = facturasRepo.ESTADOS;
+// Estados en los que la factura todavía espera una decisión.
+const PENDIENTES = [POR_VALIDAR, EN_APROBACION, RECHAZADA];
 
 export async function panel({ estado }) {
   const [facturas, indicadores] = await Promise.all([
@@ -138,36 +140,57 @@ export function enviar({ idFactura, usuario }) {
 }
 
 // RF09 y RF11: aprobar genera la invoice, cambia el estado y registra el historial
-// en una sola transacción.
-export function aprobar({ idFactura, idSupervisor }) {
+// en una sola transacción. El margen vigente es la propuesta; el supervisor puede
+// ajustarlo para esta factura y la invoice guarda el porcentaje que se aplicó.
+export function aprobar({ idFactura, idSupervisor, porcentaje }) {
+  const ajustado = porcentaje === undefined || porcentaje === null || porcentaje === ''
+    ? null
+    : validar(esquemas.margen, { porcentaje }).porcentaje;
   return enTransaccion(async (c) => {
-    const factura = await facturaEnEstado(c, idFactura, [EN_APROBACION], 'La factura no está pendiente de aprobación');
+    // El supervisor puede aprobar una factura enviada por el operador o una que él mismo validó.
+    const factura = await facturaEnEstado(c, idFactura, PENDIENTES, 'La factura ya fue cerrada');
+    if (!verificarTotales(factura.detalle, factura.monto_impuesto, factura.total_declarado).coincide) {
+      throw new AppError(409, 'La suma del detalle no coincide con el total declarado; corrija los datos antes de aprobar');
+    }
     const margen = await margenRepo.vigente(c);
     if (!margen) throw new AppError(409, 'No hay un margen vigente configurado');
     const numeroInvoice = await invoicesRepo.siguienteNumero(c, new Date().getFullYear());
-    await invoicesRepo.crear(c, { idFactura, idMargen: margen.id_margen, idUsuario: idSupervisor, numeroInvoice });
-    await facturasRepo.cambiarEstado(c, { idFactura, idEstado: FACTURADA, idUsuario: idSupervisor });
-    return { numeroInvoice, margen: margen.porcentaje, ...calcularInvoice(factura.detalle, margen.porcentaje) };
+    const aplicado = ajustado ?? Number(margen.porcentaje);
+    await invoicesRepo.crear(c, { idFactura, idMargen: margen.id_margen, idUsuario: idSupervisor, margenAplicado: aplicado, numeroInvoice });
+    // Si el margen se ajustó, queda anotado en el historial.
+    const comentario = aplicado === Number(margen.porcentaje) ? null : `Margen ajustado a ${aplicado} % (vigente: ${Number(margen.porcentaje)} %)`;
+    await facturasRepo.cambiarEstado(c, { idFactura, idEstado: FACTURADA, idUsuario: idSupervisor, comentario });
+    return { numeroInvoice, margen: aplicado.toFixed(2), ...calcularInvoice(factura.detalle, aplicado) };
   });
 }
 
 export function rechazar({ idFactura, idSupervisor, comentario }) {
   const { comentario: texto } = validar(esquemas.rechazo, { comentario });
   return enTransaccion(async (c) => {
-    await facturaEnEstado(c, idFactura, [EN_APROBACION], 'La factura no está pendiente de aprobación');
+    // El supervisor rechaza lo que envió el operador o lo que él mismo está revisando.
+    await facturaEnEstado(c, idFactura, [EN_APROBACION, POR_VALIDAR], 'La factura no está pendiente de revisión');
     await facturasRepo.cambiarEstado(c, { idFactura, idEstado: RECHAZADA, idUsuario: idSupervisor, comentario: texto });
     return { estado: 'Rechazada' };
   });
 }
 
-// Cierra la factura sin generar invoice: el supervisor decide que el costo no
-// se refactura al cliente (por ejemplo, un gasto de otro rubro). Es un estado final
-// y el comentario es opcional.
+// Deja la factura sin invoice: el supervisor decide que el costo no se factura al
+// cliente (por ejemplo, un gasto de otro rubro). El comentario es opcional y la
+// decisión se puede revertir con reabrir().
 export function cerrarSinInvoice({ idFactura, idSupervisor, comentario }) {
   const { comentario: texto } = validar(esquemas.cierre, { comentario });
   return enTransaccion(async (c) => {
-    await facturaEnEstado(c, idFactura, [EN_APROBACION], 'La factura no está pendiente de aprobación');
-    await facturasRepo.cambiarEstado(c, { idFactura, idEstado: NO_REFACTURABLE, idUsuario: idSupervisor, comentario: texto });
-    return { estado: 'No refacturable' };
+    await facturaEnEstado(c, idFactura, PENDIENTES, 'La factura ya fue cerrada');
+    await facturasRepo.cambiarEstado(c, { idFactura, idEstado: NO_FACTURABLE, idUsuario: idSupervisor, comentario: texto });
+    return { estado: 'No facturable' };
+  });
+}
+
+// Reabre una factura No facturable para que el supervisor pueda facturarla.
+export function reabrir({ idFactura, idSupervisor }) {
+  return enTransaccion(async (c) => {
+    await facturaEnEstado(c, idFactura, [NO_FACTURABLE], 'Solo se pueden reabrir facturas No facturables');
+    await facturasRepo.cambiarEstado(c, { idFactura, idEstado: EN_APROBACION, idUsuario: idSupervisor, comentario: 'Reabierta para facturar' });
+    return { estado: 'En aprobación' };
   });
 }

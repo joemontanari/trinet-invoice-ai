@@ -3,14 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, descargar } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Aviso, Estado, NoLogistica } from '../components/comunes.jsx';
-import { ESTADOS, fecha, monto } from '../formato.js';
+import { fecha, monto } from '../formato.js';
 
 const KPI = [
   { estado: 'Por validar', clase: 'k1' },
   { estado: 'En aprobación', clase: 'k2' },
   { estado: 'Rechazada', clase: 'k3', titulo: 'Rechazadas' },
   { estado: 'Facturada', clase: 'k4', titulo: 'Facturadas' },
-  { estado: 'No refacturable', clase: 'k5', titulo: 'No refacturables' },
+  { estado: 'No facturable', clase: 'k5', titulo: 'No facturables' },
 ];
 
 export default function Panel() {
@@ -33,6 +33,8 @@ export default function Panel() {
   }, [filtro]);
 
   const cantidad = (estado) => datos.indicadores.find((i) => i.estado === estado)?.cantidad ?? 0;
+  const totalFacturas = datos.indicadores.reduce((s, i) => s + Number(i.cantidad), 0);
+  const porcentaje = (estado) => (totalFacturas ? Math.round((Number(cantidad(estado)) * 100) / totalFacturas) : 0);
 
   return (
     <>
@@ -41,16 +43,15 @@ export default function Panel() {
           <h1>Panel de facturas</h1>
           <div className="sub">Hola, {usuario.nombre}. Todas las facturas de costo y su estado.</div>
         </div>
-        {usuario.rol === 'Operador' && (
-          <Link className="btn" to="/facturas/nueva">+ Cargar factura</Link>
-        )}
+        <Link className="btn" to="/facturas/nueva">+ Cargar factura</Link>
       </div>
 
-      <div className="kpis">
+      <div className={`kpis ${filtro ? 'filtrando' : ''}`}>
         {KPI.map((k) => (
           <button key={k.estado} className={`kpi ${k.clase} ${filtro === k.estado ? 'sel' : ''}`} onClick={() => setFiltro(filtro === k.estado ? '' : k.estado)}>
             <span>{k.titulo ?? k.estado}</span>
             <b>{cantidad(k.estado)}</b>
+            <small>{porcentaje(k.estado)} % del total</small>
           </button>
         ))}
       </div>
@@ -58,14 +59,17 @@ export default function Panel() {
       <Aviso>{error}</Aviso>
 
       <div className="caja sin-relleno">
-        <div className="chips">
-          <b>Facturas</b>
-          <button className={`chip ${filtro === '' ? 'on' : ''}`} onClick={() => setFiltro('')}>Todas</button>
-          {ESTADOS.map((e) => (
-            <button key={e} className={`chip ${filtro === e ? 'on' : ''}`} onClick={() => setFiltro(e)}>{e}</button>
-          ))}
+        <div className="barra-tabla">
+          <h3>Facturas</h3>
+          {filtro && (
+            <span className="filtro">
+              {filtro}
+              <button type="button" onClick={() => setFiltro('')} aria-label="Quitar el filtro">Ver todas</button>
+            </span>
+          )}
+          <span className="conteo"><b>{datos.facturas.length}</b>{datos.facturas.length === 1 ? 'factura' : 'facturas'}</span>
           <button
-            className="btn g exportar"
+            className="btn g chico"
             title="Descarga las facturas del filtro actual en Excel"
             onClick={() => descargar(
               `/facturas/exportar${filtro ? `?estado=${encodeURIComponent(filtro)}` : ''}`,

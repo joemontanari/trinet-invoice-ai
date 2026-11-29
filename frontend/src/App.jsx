@@ -29,9 +29,9 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Panel />} />
-        <Route path="facturas/nueva" element={<SoloRol rol="Operador"><CargarFactura /></SoloRol>} />
+        <Route path="facturas/nueva" element={<CargarFactura />} />
         <Route path="facturas/:id" element={<Factura />} />
-        <Route path="clientes" element={<SoloRol rol="Operador"><Clientes /></SoloRol>} />
+        <Route path="clientes" element={<Clientes />} />
         <Route path="usuarios" element={<SoloRol rol="Supervisor"><Usuarios /></SoloRol>} />
         <Route path="margen" element={<SoloRol rol="Supervisor"><Margen /></SoloRol>} />
         <Route path="perfil" element={<Perfil />} />

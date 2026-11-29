@@ -20,6 +20,9 @@ export function rutas({ verificarToken, extraer }) {
   const conSesion = autenticar(verificarToken);
   const operador = requiereRol('Operador');
   const supervisor = requiereRol('Supervisor');
+  // El supervisor puede hacer todo lo del operador (cargar, corregir, mantener clientes).
+  // La única acción propia del operador es enviar a aprobación: el supervisor decide directamente.
+  const ambos = requiereRol('Operador', 'Supervisor');
 
   router.get('/salud', async (req, res) => {
     await pool.query('SELECT 1');
@@ -34,19 +37,20 @@ export function rutas({ verificarToken, extraer }) {
 
   router.get('/facturas', facturas.listar);
   router.get('/facturas/exportar', facturas.exportar);
-  router.post('/facturas', operador, subirPdf, facturas.cargar(extraer));
+  router.post('/facturas', ambos, subirPdf, facturas.cargar(extraer));
   router.get('/facturas/:id', facturas.obtener);
-  router.put('/facturas/:id', operador, facturas.actualizar);
+  router.put('/facturas/:id', ambos, facturas.actualizar);
   router.get('/facturas/:id/pdf', facturas.pdfOriginal);
   router.get('/facturas/:id/invoice/pdf', facturas.pdfInvoice);
   router.post('/facturas/:id/enviar', operador, facturas.enviar);
   router.post('/facturas/:id/aprobar', supervisor, facturas.aprobar);
   router.post('/facturas/:id/rechazar', supervisor, facturas.rechazar);
-  router.post('/facturas/:id/no-refacturar', supervisor, facturas.noRefacturar);
+  router.post('/facturas/:id/no-facturar', supervisor, facturas.noFacturar);
+  router.post('/facturas/:id/reabrir', supervisor, facturas.reabrir);
 
   router.get('/clientes', admin.listarClientes);
-  router.post('/clientes', operador, admin.crearCliente);
-  router.put('/clientes/:id', operador, admin.actualizarCliente);
+  router.post('/clientes', ambos, admin.crearCliente);
+  router.put('/clientes/:id', ambos, admin.actualizarCliente);
 
   router.get('/usuarios', supervisor, admin.listarUsuarios);
   router.post('/usuarios', supervisor, admin.crearUsuario);

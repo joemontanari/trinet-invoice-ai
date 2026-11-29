@@ -37,15 +37,19 @@ export async function enviar(req, res) {
 }
 
 export async function aprobar(req, res) {
-  res.status(201).json(await facturasService.aprobar({ idFactura: id(req), idSupervisor: req.usuario.id_usuario }));
+  res.status(201).json(await facturasService.aprobar({ idFactura: id(req), idSupervisor: req.usuario.id_usuario, porcentaje: req.body?.margen }));
 }
 
 export async function rechazar(req, res) {
   res.json(await facturasService.rechazar({ idFactura: id(req), idSupervisor: req.usuario.id_usuario, comentario: req.body?.comentario }));
 }
 
-export async function noRefacturar(req, res) {
+export async function noFacturar(req, res) {
   res.json(await facturasService.cerrarSinInvoice({ idFactura: id(req), idSupervisor: req.usuario.id_usuario, comentario: req.body?.comentario }));
+}
+
+export async function reabrir(req, res) {
+  res.json(await facturasService.reabrir({ idFactura: id(req), idSupervisor: req.usuario.id_usuario }));
 }
 
 export async function pdfOriginal(req, res) {

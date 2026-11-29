@@ -1,6 +1,6 @@
 import { pool } from '../config/db.js';
 
-export const ESTADOS = { POR_VALIDAR: 1, EN_APROBACION: 2, RECHAZADA: 3, FACTURADA: 4, NO_REFACTURABLE: 5 };
+export const ESTADOS = { POR_VALIDAR: 1, EN_APROBACION: 2, RECHAZADA: 3, FACTURADA: 4, NO_FACTURABLE: 5 };
 
 // La clasificación que entrega la IA se guarda en json_extraido. Las facturas
 // cargadas antes de existir el campo se consideran logísticas.
@@ -150,13 +150,12 @@ export async function listarExportacion({ estado } = {}) {
             ROUND(COALESCE((SELECT SUM(ROUND(d.cantidad * d.costo_unitario, 2)) FROM detalle_factura_costo d
                              WHERE d.id_factura_costo = f.id_factura_costo), 0), 2) AS neto,
             f.monto_impuesto, f.total_declarado, e.nombre AS estado,
-            i.numero_invoice, i.fecha_emision AS fecha_invoice, m.porcentaje AS margen
+            i.numero_invoice, i.fecha_emision AS fecha_invoice, i.margen_aplicado AS margen
        FROM facturas_costo f
        JOIN proveedores p ON p.id_proveedor = f.id_proveedor
        JOIN clientes    c ON c.id_cliente   = f.id_cliente
        JOIN estados     e ON e.id_estado    = f.id_estado
        LEFT JOIN invoices i ON i.id_factura_costo = f.id_factura_costo
-       LEFT JOIN configuracion_margen m ON m.id_margen = i.id_margen
        ${filtro}
       ORDER BY f.fecha_carga DESC, f.id_factura_costo DESC`,
     { estado: estado ?? null },

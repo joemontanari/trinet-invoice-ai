@@ -10,6 +10,7 @@ const MENU = {
   ],
   Supervisor: [
     { a: '/', texto: 'Panel de facturas' },
+    { a: '/clientes', texto: 'Clientes' },
     { a: '/usuarios', texto: 'Usuarios' },
     { a: '/margen', texto: 'Configuración de margen' },
     { a: '/perfil', texto: 'Mi perfil' },
