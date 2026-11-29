@@ -1,6 +1,6 @@
 import { pool } from '../config/db.js';
 
-export const ESTADOS = { POR_VALIDAR: 1, EN_APROBACION: 2, RECHAZADA: 3, FACTURADA: 4 };
+export const ESTADOS = { POR_VALIDAR: 1, EN_APROBACION: 2, RECHAZADA: 3, FACTURADA: 4, NO_REFACTURABLE: 5 };
 
 // La clasificación que entrega la IA se guarda en json_extraido. Las facturas
 // cargadas antes de existir el campo se consideran logísticas.

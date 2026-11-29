@@ -10,7 +10,8 @@ INSERT INTO estados (id_estado, nombre, descripcion) VALUES
   (1, 'Por validar',   'Datos extraídos por la IA, pendientes de revisión del operador'),
   (2, 'En aprobación', 'Validada por el operador, pendiente del supervisor'),
   (3, 'Rechazada',     'Rechazada por el supervisor; vuelve al operador'),
-  (4, 'Facturada',     'Aprobada; la invoice al cliente fue generada');
+  (4, 'Facturada',     'Aprobada; la invoice al cliente fue generada'),
+  (5, 'No refacturable', 'Cerrada por el supervisor sin invoice; no se refactura al cliente');
 
 INSERT INTO usuarios (id_usuario, id_rol, nombre, apellido, email, uid_identidad) VALUES
   (1, 1, 'Camila',  'Rojas',   'crojas@trinet.test',   'uid-dev-crojas'),

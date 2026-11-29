@@ -210,6 +210,26 @@ describe('panel y flujo de facturas', () => {
     const res = await request(app).post('/api/v1/facturas/5/rechazar').set(comoSupervisor).send({ comentario: 'Falta el detalle del BAF' });
     expect(res.body).toEqual({ estado: 'Rechazada' });
   });
+
+  test('el supervisor cierra una factura sin invoice y queda No refacturable', async () => {
+    const panel = await request(app).get('/api/v1/facturas').set(comoOperador);
+    const idFactura = panel.body.facturas.find((f) => f.numero_factura === 'B-10233').id_factura_costo;
+    expect((await request(app).post(`/api/v1/facturas/${idFactura}/enviar`).set(comoOperador)).status).toBe(200);
+    const ruta = `/api/v1/facturas/${idFactura}/no-refacturar`;
+    expect((await request(app).post(ruta).set(comoOperador).send({ comentario: 'x' })).status).toBe(403);
+    expect((await request(app).post(ruta).set(comoSupervisor).send({})).status).toBe(400);
+    const res = await request(app).post(ruta).set(comoSupervisor).send({ comentario: 'Gasto interno, no se cobra al cliente' });
+    expect(res.body).toEqual({ estado: 'No refacturable' });
+    const detalle = await request(app).get(`/api/v1/facturas/${idFactura}`).set(comoSupervisor);
+    expect(detalle.body.factura.estado).toBe('No refacturable');
+    expect(detalle.body.invoice).toBeNull();
+    expect(detalle.body.historial.at(-1)).toMatchObject({ estado: 'No refacturable', comentario: 'Gasto interno, no se cobra al cliente' });
+    // Es un estado final: no se puede aprobar después ni descargar una invoice.
+    expect((await request(app).post(`/api/v1/facturas/${idFactura}/aprobar`).set(comoSupervisor)).status).toBe(409);
+    expect((await request(app).get(`/api/v1/facturas/${idFactura}/invoice/pdf`).set(comoSupervisor)).status).toBe(409);
+    const indicadores = (await request(app).get('/api/v1/facturas').set(comoOperador)).body.indicadores;
+    expect(indicadores).toContainEqual({ estado: 'No refacturable', cantidad: 1 });
+  });
 });
 
 describe('clientes, usuarios, perfil y margen', () => {

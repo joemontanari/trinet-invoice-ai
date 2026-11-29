@@ -44,6 +44,10 @@ export async function rechazar(req, res) {
   res.json(await facturasService.rechazar({ idFactura: id(req), idSupervisor: req.usuario.id_usuario, comentario: req.body?.comentario }));
 }
 
+export async function noRefacturar(req, res) {
+  res.json(await facturasService.cerrarSinInvoice({ idFactura: id(req), idSupervisor: req.usuario.id_usuario, comentario: req.body?.comentario }));
+}
+
 export async function pdfOriginal(req, res) {
   const { contenido, nombre } = await facturasService.pdfOriginal(id(req));
   enviarPdf(res, contenido, nombre);

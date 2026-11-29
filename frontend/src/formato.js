@@ -85,10 +85,11 @@ export function formatearRut(rut) {
   return `${cuerpo}-${limpio.slice(-1)}`;
 }
 
-export const ESTADOS = ['Por validar', 'En aprobación', 'Rechazada', 'Facturada'];
+export const ESTADOS = ['Por validar', 'En aprobación', 'Rechazada', 'Facturada', 'No refacturable'];
 export const claseEstado = {
   'Por validar': 's1',
   'En aprobación': 's2',
   Facturada: 's3',
   Rechazada: 's4',
+  'No refacturable': 's5',
 };

@@ -10,6 +10,7 @@ const KPI = [
   { estado: 'En aprobación', clase: 'k2' },
   { estado: 'Rechazada', clase: 'k3', titulo: 'Rechazadas' },
   { estado: 'Facturada', clase: 'k4', titulo: 'Facturadas' },
+  { estado: 'No refacturable', clase: 'k5', titulo: 'No refacturables' },
 ];
 
 export default function Panel() {

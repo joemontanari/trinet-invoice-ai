@@ -187,13 +187,14 @@ function Revision({ datos, recargar }) {
   const calculo = margen ? calcularInvoice(datos.detalle, margen.porcentaje) : null;
 
   async function accion(tipo) {
-    if (tipo === 'rechazar' && !comentario.trim()) return setError('El comentario es obligatorio al rechazar.');
+    const conComentario = tipo !== 'aprobar';
+    if (conComentario && !comentario.trim()) return setError('El comentario es obligatorio para rechazar o cerrar sin invoice.');
     setOcupado(true);
     setError('');
     try {
       await api(`/facturas/${f.id_factura_costo}/${tipo}`, {
         method: 'POST',
-        body: tipo === 'rechazar' ? { comentario: comentario.trim() } : {},
+        body: conComentario ? { comentario: comentario.trim() } : {},
       });
       recargar();
     } catch (e) {
@@ -240,10 +241,11 @@ function Revision({ datos, recargar }) {
               <div className="t"><span>Total invoice</span><span>{monto(calculo.total, f.moneda)}</span></div>
             </div>
           )}
-          <label htmlFor="comentario">Comentario (obligatorio si rechaza)</label>
+          <label htmlFor="comentario">Comentario (obligatorio si rechaza o cierra sin invoice)</label>
           <textarea id="comentario" rows="3" maxLength={255} value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Ej.: el n° de factura no coincide con el PDF" />
           <div className="acciones">
             <button className="btn r" disabled={ocupado} onClick={() => accion('rechazar')}>Rechazar</button>
+            <button className="btn g" disabled={ocupado} title="Cierra la factura sin generar invoice: el costo no se refactura al cliente" onClick={() => accion('no-refacturar')}>No refacturar</button>
             <button className="btn v" disabled={ocupado || !calculo} onClick={() => accion('aprobar')}>Aprobar y generar invoice</button>
           </div>
           <Historial items={datos.historial} />
@@ -262,6 +264,9 @@ function Detalle({ datos }) {
     <>
       <Titulo factura={f}>Factura</Titulo>
       <Aviso>{error}</Aviso>
+      {f.estado === 'No refacturable' && (
+        <Aviso tipo="info">Esta factura se cerró sin invoice: el supervisor indicó que no se refactura al cliente. El motivo está en el historial.</Aviso>
+      )}
       {inv && (
         <div className="caja">
           <div className="encabezado-invoice">

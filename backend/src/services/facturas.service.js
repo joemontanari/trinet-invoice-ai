@@ -9,7 +9,7 @@ import * as margenRepo from '../repositories/margen.repository.js';
 import { esquemas, validar } from '../validacion.js';
 import { calcularInvoice, verificarTotales } from './calculo.service.js';
 
-const { POR_VALIDAR, EN_APROBACION, RECHAZADA, FACTURADA } = facturasRepo.ESTADOS;
+const { POR_VALIDAR, EN_APROBACION, RECHAZADA, FACTURADA, NO_REFACTURABLE } = facturasRepo.ESTADOS;
 
 export async function panel({ estado }) {
   const [facturas, indicadores] = await Promise.all([
@@ -157,5 +157,16 @@ export function rechazar({ idFactura, idSupervisor, comentario }) {
     await facturaEnEstado(c, idFactura, [EN_APROBACION], 'La factura no está pendiente de aprobación');
     await facturasRepo.cambiarEstado(c, { idFactura, idEstado: RECHAZADA, idUsuario: idSupervisor, comentario: texto });
     return { estado: 'Rechazada' };
+  });
+}
+
+// Cierra la factura sin generar invoice: el supervisor decide que el costo no
+// se refactura al cliente (por ejemplo, un gasto de otro rubro). Es un estado final.
+export function cerrarSinInvoice({ idFactura, idSupervisor, comentario }) {
+  const { comentario: texto } = validar(esquemas.rechazo, { comentario });
+  return enTransaccion(async (c) => {
+    await facturaEnEstado(c, idFactura, [EN_APROBACION], 'La factura no está pendiente de aprobación');
+    await facturasRepo.cambiarEstado(c, { idFactura, idEstado: NO_REFACTURABLE, idUsuario: idSupervisor, comentario: texto });
+    return { estado: 'No refacturable' };
   });
 }

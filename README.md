@@ -29,7 +29,7 @@ frontend/                 React 19 + Vite 8 + CSS propio (responsive)
 | Perfil | Funciones |
 |---|---|
 | Operador | Carga facturas PDF, valida y corrige los datos extraídos, gestiona clientes |
-| Supervisor | Aprueba o rechaza facturas, configura el margen, gestiona usuarios |
+| Supervisor | Aprueba, rechaza o cierra sin invoice las facturas; configura el margen y gestiona usuarios |
 
 ## Desarrollo local
 

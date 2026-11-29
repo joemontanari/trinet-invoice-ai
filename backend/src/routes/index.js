@@ -42,6 +42,7 @@ export function rutas({ verificarToken, extraer }) {
   router.post('/facturas/:id/enviar', operador, facturas.enviar);
   router.post('/facturas/:id/aprobar', supervisor, facturas.aprobar);
   router.post('/facturas/:id/rechazar', supervisor, facturas.rechazar);
+  router.post('/facturas/:id/no-refacturar', supervisor, facturas.noRefacturar);
 
   router.get('/clientes', admin.listarClientes);
   router.post('/clientes', operador, admin.crearCliente);
